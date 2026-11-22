@@ -6289,7 +6289,13 @@ function StructuredInfo({ help, onLore, styleLore = false }: { help: HelpInfo; o
         <span className="web-who-details" dangerouslySetInnerHTML={{ __html: renderMudHtml([player.role, player.staffTitle, player.level !== undefined ? `Level ${player.level}` : '', player.race, player.faction, player.afk ? 'AFK' : '', player.roleplay ? 'RP' : ''].filter(Boolean).join(' · ')) }} />
       </li>)}</ul>
     </section> : null}
-    <div className="web-info-sections">{sections.map((section) => <section key={section} className={section === 'Description' ? 'web-info-description' : section === 'Item details' ? 'web-info-wide-section' : undefined}>
+    <div className="web-info-sections">{sections.map((section) => help.players && section === 'Happy hour' ? <section key={section} className="web-who-happy-hour">
+      <h3>{section}</h3>
+      <dl>{help.fields?.filter((field) => field.section === section).map((field, index) => <div key={index}>
+        <dt dangerouslySetInnerHTML={{ __html: renderMudHtml(field.label) }} />
+        <dd dangerouslySetInnerHTML={{ __html: renderMudHtml(field.value) }} />
+      </div>)}</dl>
+    </section> : <section key={section} className={section === 'Description' ? 'web-info-description' : section === 'Item details' ? 'web-info-wide-section' : undefined}>
       <h3>{section}</h3><dl>{help.fields?.filter((field) => field.section === section).map((field, index) => <Fragment key={index}>
         <dt className={!field.label ? 'web-info-empty-label' : undefined} dangerouslySetInnerHTML={{ __html: renderMudHtml(field.label) }} />
         {onLore && field.loreTarget ? <dd className={!field.label ? 'web-info-prose' : undefined}><button type="button" className="help-reference-link loot-item-link"

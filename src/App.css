@@ -2432,3 +2432,12 @@
 .creation-deity-column .creation-choice-description { display: block; margin-top: .2rem; font-size: .8rem; line-height: 1.4; color: var(--muted); }
 .creation-deity-pending { grid-column: 1 / -1; }
 @media (max-width: 600px) { .creation-deity-columns { gap: .4rem; } .creation-deity-column button { padding: .45rem .35rem; } }
+
+/* Who's happy-hour bonuses are a wrapping summary rather than full table rows. */
+.web-info-sections .web-who-happy-hour { padding: 0.5rem 0.75rem; }
+.web-info-sections .web-who-happy-hour h3 { margin: 0 0 0.35rem; font-size: 0.95rem; }
+.web-info-sections .web-who-happy-hour dl { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; }
+.web-info-sections .web-who-happy-hour dl > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.35rem; min-width: 0; }
+.web-info-sections .web-who-happy-hour dt,
+.web-info-sections .web-who-happy-hour dd { padding: 0; border: 0; font-size: 0.85rem; line-height: 1.4; white-space: normal; }
+.web-info-sections .web-who-happy-hour dd { font-weight: 600; }
