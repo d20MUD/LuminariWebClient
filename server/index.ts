@@ -57,7 +57,10 @@ const DEFAULT_COLUMNS = 120
 const DEFAULT_ROWS = 40
 const STAR_WARS_MSDP_COMMAND_INTERVAL_MS = 8
 const WEB_SOCKET_PING_INTERVAL_MS = 15_000
-const WEB_SOCKET_PONG_TIMEOUT_MS = 90_000
+// Browsers can suspend or heavily throttle background tabs and sleeping
+// devices. Keep probing regularly, but allow a long response window before
+// treating the connection as dead; live close events still disconnect at once.
+const WEB_SOCKET_PONG_TIMEOUT_MS = 60 * 60_000
 const CONTROL_BYTES = new Set([
   MSDP_VAR,
   MSDP_VAL,

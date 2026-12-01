@@ -18,7 +18,7 @@ function serverFixture() {
     send(text) { this.sent.push(JSON.parse(text)) },
     ping() { this.pings++ }, terminate() { this.terminations++ } })
   const context = vm.createContext({ WebSocket: { OPEN: 1 }, Date: { now: () => now },
-    WEB_SOCKET_PING_INTERVAL_MS: 15_000, WEB_SOCKET_PONG_TIMEOUT_MS: 90_000,
+    WEB_SOCKET_PING_INTERVAL_MS: 15_000, WEB_SOCKET_PONG_TIMEOUT_MS: 60 * 60_000,
     setInterval(callback) { tick = callback; return 1 }, clearInterval() { cleared = true },
     console: { warn() {} },
   })
@@ -54,8 +54,14 @@ test('browser heartbeat or commands prove liveness even without control pongs', 
 
 test('truly unresponsive sockets expire, but a stalled host grants fresh response time', () => {
   const dead = serverFixture()
-  for (let time = 15_000; time <= 105_000; time += 15_000) dead.tickAt(time)
+  for (let time = 15_000; time <= 3_615_000; time += 15_000) dead.tickAt(time)
   assert.equal(dead.socket.terminations, 1)
+  const backgrounded = serverFixture()
+  for (let time = 15_000; time <= 300_000; time += 15_000) backgrounded.tickAt(time)
+  assert.equal(backgrounded.socket.terminations, 0)
+  backgrounded.socket.emit('pong')
+  backgrounded.tickAt(315_000)
+  assert.equal(backgrounded.socket.terminations, 0)
   const paused = serverFixture()
   paused.tickAt(15_000)
   paused.tickAt(300_000)

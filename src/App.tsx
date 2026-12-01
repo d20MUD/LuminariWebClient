@@ -5687,6 +5687,7 @@ type GroupPanelProps = {
 
 type GroupMember = {
   nameText: string
+  levelText?: string
   isNameMissing: boolean
   isLeader: boolean
   leaderText?: string
@@ -5697,7 +5698,7 @@ type GroupMember = {
 }
 
 type GroupResource = {
-  id: 'health' | 'movement' | 'experience'
+  id: 'health' | 'movement' | 'experience' | 'pet-xp' | 'training'
   label: string
   valueText: string
   percentage: number
@@ -5731,7 +5732,10 @@ function GroupMemberRow({ member }: { member: GroupMember }) {
   return (
     <article className={className} role="listitem">
       <div className="group-member-header">
-        <span className="group-member-name">{member.nameText}</span>
+        <span className="group-member-identity">
+          <span className="group-member-name">{member.nameText}</span>
+          {member.levelText ? <span className="group-member-level">{member.levelText}</span> : null}
+        </span>
         {member.leaderText ? <span className="group-leader-badge">{member.leaderText}</span> : null}
       </div>
 
@@ -6427,12 +6431,19 @@ function parseGroupMembers(value: MudValue): GroupMember[] {
       const name = asOptionalText(
         readAnyKey(entry, ['name', 'NAME', 'member_name', 'MEMBER_NAME', 'character_name', 'CHARACTER_NAME']),
       )
+      const level = asOptionalText(readAnyKey(entry, ['level', 'LEVEL']))
       const health = asOptionalText(readAnyKey(entry, ['health', 'HEALTH']))
       const healthMax = asOptionalText(readAnyKey(entry, ['health_max', 'HEALTH_MAX', 'max_health', 'MAX_HEALTH']))
       const move = asOptionalText(readAnyKey(entry, ['move', 'MOVE', 'movement', 'MOVEMENT']))
       const moveMax = asOptionalText(readAnyKey(entry, ['move_max', 'MOVE_MAX', 'movement_max', 'MOVEMENT_MAX']))
       const experienceTnl = asOptionalText(readAnyKey(entry, ['experience_tnl', 'EXPERIENCE_TNL']))
       const experienceMax = asOptionalText(readAnyKey(entry, ['experience_max', 'EXPERIENCE_MAX']))
+      const petXpTnl = asOptionalText(readAnyKey(entry, ['pet_xp_tnl', 'PET_XP_TNL']))
+      const petXpMax = asOptionalText(readAnyKey(entry, ['pet_xp_max', 'PET_XP_MAX']))
+      const trainingXpTnl = asOptionalText(readAnyKey(entry, ['training_xp_tnl', 'TRAINING_XP_TNL']))
+      const trainingXpMax = asOptionalText(readAnyKey(entry, ['training_xp_max', 'TRAINING_XP_MAX']))
+      const trainingRank = asOptionalText(readAnyKey(entry, ['training_rank', 'TRAINING_RANK']))
+      const trainingRankMax = asOptionalText(readAnyKey(entry, ['training_rank_max', 'TRAINING_RANK_MAX']))
       const isLeader = asOptionalBoolean(readAnyKey(entry, ['is_leader', 'IS_LEADER', 'leader', 'LEADER'])) ?? false
       const statusText = asOptionalText(readAnyKey(entry, ['status', 'STATUS', 'position', 'POSITION', 'state', 'STATE']))
       const rawText = asOptionalText(readAnyKey(entry, ['raw', 'RAW', 'raw_text', 'RAW_TEXT']))
@@ -6441,6 +6452,8 @@ function parseGroupMembers(value: MudValue): GroupMember[] {
         buildGroupResource('health', 'Health', health, healthMax),
         buildGroupResource('movement', 'Move', move, moveMax),
         buildGroupExperienceResource(experienceTnl, experienceMax),
+        buildGroupPetExperienceResource(petXpTnl, petXpMax),
+        buildGroupTrainingResource(trainingXpTnl, trainingXpMax, trainingRank, trainingRankMax),
       ].filter((resource): resource is GroupResource => resource !== null)
 
       if (!name && !statusText && !rawText && resources.length === 0 && !unknownFieldsText) {
@@ -6450,6 +6463,7 @@ function parseGroupMembers(value: MudValue): GroupMember[] {
       return [
         {
           nameText: name ?? 'Unknown',
+          levelText: level ? `Level ${level}` : undefined,
           isNameMissing: !name,
           isLeader,
           leaderText: isLeader ? 'Leader' : undefined,
@@ -6850,6 +6864,48 @@ function buildGroupExperienceResource(tnl?: string, max?: string): GroupResource
   }
 }
 
+function buildGroupPetExperienceResource(tnl?: string, max?: string): GroupResource | null {
+  const progress = buildGroupTnlProgress(tnl, max)
+  if (!progress) {
+    return null
+  }
+  return {
+    id: 'pet-xp',
+    label: 'Pet XP',
+    valueText: `${tnl} TNL`,
+    percentage: progress.percentage,
+    availabilityKind: 'present',
+  }
+}
+
+function buildGroupTrainingResource(tnl?: string, max?: string, rank?: string, rankMax?: string): GroupResource | null {
+  const progress = buildGroupTnlProgress(tnl, max)
+  if (!progress) {
+    return null
+  }
+  const currentRank = parseNumericMudText(rank)
+  const maximumRank = parseNumericMudText(rankMax)
+  const rankLabel = currentRank !== undefined && maximumRank !== undefined
+    ? `Rank ${currentRank}/${maximumRank} · `
+    : ''
+  return {
+    id: 'training',
+    label: 'Training',
+    valueText: `${rankLabel}${tnl} TNL`,
+    percentage: progress.percentage,
+    availabilityKind: 'present',
+  }
+}
+
+function buildGroupTnlProgress(tnl?: string, max?: string) {
+  const remaining = parseNumericMudText(tnl)
+  const total = parseNumericMudText(max)
+  if (remaining === undefined || total === undefined || total <= 0) {
+    return null
+  }
+  return { percentage: Math.min(Math.max(((total - remaining) / total) * 100, 0), 100) }
+}
+
 function formatUnknownGroupFields(record: Record<string, MudValue>) {
   const ignoredKeys = new Set([
     'name',
@@ -6876,6 +6932,18 @@ function formatUnknownGroupFields(record: Record<string, MudValue>) {
     'EXPERIENCE_TNL',
     'experience_max',
     'EXPERIENCE_MAX',
+    'pet_xp_tnl',
+    'PET_XP_TNL',
+    'pet_xp_max',
+    'PET_XP_MAX',
+    'training_xp_tnl',
+    'TRAINING_XP_TNL',
+    'training_xp_max',
+    'TRAINING_XP_MAX',
+    'training_rank',
+    'TRAINING_RANK',
+    'training_rank_max',
+    'TRAINING_RANK_MAX',
     'is_leader',
     'IS_LEADER',
     'leader',
