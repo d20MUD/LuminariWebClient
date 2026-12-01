@@ -1201,6 +1201,18 @@
   background: linear-gradient(90deg, #38bdf8, #67e8f9);
 }
 
+.group-resource-experience {
+  grid-column: 1 / -1;
+}
+
+.group-resource-experience .group-resource-track {
+  height: 0.2rem;
+}
+
+.group-resource-experience .group-resource-track span {
+  background: #facc15;
+}
+
 .group-resource-empty .group-resource-track span {
   background: transparent;
 }

@@ -5697,7 +5697,7 @@ type GroupMember = {
 }
 
 type GroupResource = {
-  id: 'health' | 'movement'
+  id: 'health' | 'movement' | 'experience'
   label: string
   valueText: string
   percentage: number
@@ -6431,6 +6431,8 @@ function parseGroupMembers(value: MudValue): GroupMember[] {
       const healthMax = asOptionalText(readAnyKey(entry, ['health_max', 'HEALTH_MAX', 'max_health', 'MAX_HEALTH']))
       const move = asOptionalText(readAnyKey(entry, ['move', 'MOVE', 'movement', 'MOVEMENT']))
       const moveMax = asOptionalText(readAnyKey(entry, ['move_max', 'MOVE_MAX', 'movement_max', 'MOVEMENT_MAX']))
+      const experienceTnl = asOptionalText(readAnyKey(entry, ['experience_tnl', 'EXPERIENCE_TNL']))
+      const experienceMax = asOptionalText(readAnyKey(entry, ['experience_max', 'EXPERIENCE_MAX']))
       const isLeader = asOptionalBoolean(readAnyKey(entry, ['is_leader', 'IS_LEADER', 'leader', 'LEADER'])) ?? false
       const statusText = asOptionalText(readAnyKey(entry, ['status', 'STATUS', 'position', 'POSITION', 'state', 'STATE']))
       const rawText = asOptionalText(readAnyKey(entry, ['raw', 'RAW', 'raw_text', 'RAW_TEXT']))
@@ -6438,6 +6440,7 @@ function parseGroupMembers(value: MudValue): GroupMember[] {
       const resources = [
         buildGroupResource('health', 'Health', health, healthMax),
         buildGroupResource('movement', 'Move', move, moveMax),
+        buildGroupExperienceResource(experienceTnl, experienceMax),
       ].filter((resource): resource is GroupResource => resource !== null)
 
       if (!name && !statusText && !rawText && resources.length === 0 && !unknownFieldsText) {
@@ -6830,6 +6833,23 @@ function buildGroupResource(
   }
 }
 
+function buildGroupExperienceResource(tnl?: string, max?: string): GroupResource | null {
+  const remaining = parseNumericMudText(tnl)
+  const total = parseNumericMudText(max)
+  if (remaining === undefined || total === undefined || total <= 0) {
+    return null
+  }
+
+  const progress = Math.min(Math.max(((total - remaining) / total) * 100, 0), 100)
+  return {
+    id: 'experience',
+    label: 'Experience',
+    valueText: `${tnl} TNL`,
+    percentage: progress,
+    availabilityKind: 'present',
+  }
+}
+
 function formatUnknownGroupFields(record: Record<string, MudValue>) {
   const ignoredKeys = new Set([
     'name',
@@ -6852,6 +6872,10 @@ function formatUnknownGroupFields(record: Record<string, MudValue>) {
     'MOVE_MAX',
     'movement_max',
     'MOVEMENT_MAX',
+    'experience_tnl',
+    'EXPERIENCE_TNL',
+    'experience_max',
+    'EXPERIENCE_MAX',
     'is_leader',
     'IS_LEADER',
     'leader',
