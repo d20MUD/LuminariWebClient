@@ -71,7 +71,9 @@ test('Krynn room contents reports are subscribed and mapped intact', () => {
 
 test('character creation is Krynn opt-in and preserves account-filtered choices', () => {
   assert.equal(context.getConfiguredMsdpVariables(variables, false).includes('CHARACTER_CREATION'), false)
-  assert.equal(context.getConfiguredMsdpVariables(variables, false, true).includes('CHARACTER_CREATION'), true)
+  assert.equal(context.getConfiguredMsdpVariables(variables, false, true, true).includes('CHARACTER_CREATION'), false)
+  assert.equal(context.getConfiguredMsdpVariables(variables, false, true, true, true).includes('CHARACTER_CREATION'), true)
+  assert.equal(context.getConfiguredMsdpVariables(variables, false, false, true, true).includes('CHARACTER_CREATION'), true)
   const payload = JSON.stringify({ id: 'create-1', active: true, step: 'race', choices: [{ value: 'human', label: 'Human' }] })
   assert.equal(context.mapMsdpUpdate('CHARACTER_CREATION', payload, variables).characterCreation, payload)
 })

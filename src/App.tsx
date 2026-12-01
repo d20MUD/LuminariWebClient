@@ -740,6 +740,7 @@ function App() {
   const creationStepRef = useRef<CreationStep | null>(null)
   const creationOpenRef = useRef(false)
   const creationConnectPendingRef = useRef(false)
+  const creationSessionEnabledRef = useRef(false)
   const creationLoginRef = useRef<{ accountName: string; accountPassword: string; save: boolean } | null>(null)
   const [isAutoLoginEditorOpen, setIsAutoLoginEditorOpen] = useState(false)
   const [editingAutoLoginProfile, setEditingAutoLoginProfile] = useState<AutoLoginProfile | null>(null)
@@ -1089,7 +1090,7 @@ function App() {
           return
         }
 
-        const creation = parseCreationStep(message.state.characterCreation)
+        const creation = creationSessionEnabledRef.current ? parseCreationStep(message.state.characterCreation) : null
         if (creation && creation.id !== creationStepRef.current?.id) {
           const first = creationStepRef.current === null
           creationStepRef.current = creation
@@ -1614,6 +1615,7 @@ function App() {
   }
 
   function startMudConnection(profile?: AutoLoginProfile) {
+    creationSessionEnabledRef.current = creationConnectPendingRef.current
     setIsAutoLoginDialogOpen(false)
     setIsAutoLoginEditorOpen(false)
     setEditingAutoLoginProfile(null)
@@ -3919,7 +3921,7 @@ function App() {
                           {abilityScores.map((score) => (
                             <div key={score.label} className="ability-cell">
                               <span className="ability-label">{score.label}</span>
-                              <span className="ability-value">{formatNumber(score.value) ?? '—'}</span>
+                              <span className="ability-value">{formatAbilityScore(score.value)}</span>
                             </div>
                           ))}
                         </div>
@@ -7327,6 +7329,13 @@ function parseServerMessage(data: unknown): ServerMessage | null {
 
 function formatNumber(value: number | undefined) {
   return value === undefined ? undefined : new Intl.NumberFormat().format(value)
+}
+
+function formatAbilityScore(value: number | undefined) {
+  if (value === undefined) return '—'
+
+  const modifier = Math.trunc((value - 10) / 2)
+  return `${formatNumber(value)} (${modifier >= 0 ? '+' : ''}${modifier})`
 }
 
 function formatInfoNumber(value: number | undefined) {

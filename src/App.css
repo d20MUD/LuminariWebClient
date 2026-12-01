@@ -1536,6 +1536,7 @@
 .ability-value {
   font-size: 1.1em;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .saving-throw-label {

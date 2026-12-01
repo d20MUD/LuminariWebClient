@@ -24,7 +24,8 @@ function fixture(host = 'krynn.d20mud.com') {
     ANSI_ESCAPE_PATTERN: /\x1b\[[0-?]*[ -/]*[@-~]/g,
     IAC: 255, SB: 250, SE: 240, TELOPT_MSDP: 69, MSDP_VAR: 1, MSDP_VAL: 2,
     WEB_CLIENT_NAME: 'LuminariWebClient', WEB_CLIENT_VERSION: 'test', Buffer,
-    getConfiguredMsdpVariables: (values) => Object.values(values),
+    getConfiguredMsdpVariables: (values, _starWars, _help, _krynn, creationEnabled) =>
+      Object.entries(values).filter(([key]) => key !== 'characterCreation' || creationEnabled).map(([, value]) => value),
     setTimeout: (callback, delay) => { timers.push({ callback, delay }); return timers.length }, clearTimeout() {},
     TelnetParser: class { constructor(_socket, callbacks) { this.callbacks = callbacks } },
     net: { createConnection() {
@@ -177,6 +178,26 @@ test('Krynn create flow signs into an account and selects C only at its menu', (
   assert.equal(session.autoLogin, null)
   session.processAutoLoginText('Did I get that right, Newname (Y/N)?')
   assert.equal(sockets[0].writes.filter((write) => typeof write === 'string').length, 3)
+})
+
+test('normal login ignores unsolicited creation reports and does not opt in later', () => {
+  const { session, messages, sockets } = fixture()
+  session.startAutoLogin('SavedAccount', 'test-password', 'SavedCharacter')
+  assert.equal(session.creationEnabled, false)
+  session.updateMsdpVariables({ characterCreation: 'CHARACTER_CREATION' }, false)
+  session.parser.callbacks.onMsdpReady()
+  session.parser.callbacks.onMsdpReady()
+  assert.equal(sockets[0].writes.some((write) => Buffer.isBuffer(write) && write.includes(Buffer.from('CHARACTER_CREATION'))), false)
+  const count = messages.length
+  session.parser.callbacks.onMsdp('CHARACTER_CREATION', JSON.stringify({ id: 'unexpected', active: true }))
+  assert.equal(messages.length, count)
+  assert.equal(session.state.characterCreation, undefined)
+  session.connect('krynn.d20mud.com', 4300, {}, false)
+  assert.equal(session.creationEnabled, false)
+  session.startCharacterCreation('SavedAccount', 'test-password')
+  assert.equal(session.creationEnabled, true)
+  session.disconnect('done')
+  assert.equal(session.creationEnabled, false)
 })
 
 test('creation never confirms a nonexistent account or operates on another MUD', () => {

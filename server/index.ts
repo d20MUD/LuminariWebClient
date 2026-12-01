@@ -234,6 +234,7 @@ class MudSession {
   private starWarsMode = false
   private helpModalsEnabled = false
   private isKrynnConnection = false
+  private creationEnabled = false
   private chatHistoryCharacter = ''
   private autoLoginSupported = false
   private movementMapRefreshTimer: ReturnType<typeof setTimeout> | null = null
@@ -259,6 +260,7 @@ class MudSession {
     this.state = {}
     this.chatHistoryCharacter = ''
     this.msdpInitialized = false
+    this.creationEnabled = false
     this.msdpVariables = normalizeMsdpVariableMap(msdpVariables)
     this.starWarsMode = starWarsMode
     this.helpModalsEnabled = appSettings.connection.muds.some((mud) =>
@@ -284,6 +286,7 @@ class MudSession {
         }
       },
       onMsdp: (variable, value) => {
+        if (variable.trim().toUpperCase() === 'CHARACTER_CREATION' && !this.creationEnabled) return
         if (variable.trim().toUpperCase() === this.msdpVariables.clanProgress?.trim().toUpperCase() && !this.isKrynnConnection) return
         // CHARACTER_NAME is published by Krynn only in CON_PLAYING. TCP
         // connection and account/menu prompts are too early for game commands.
@@ -305,6 +308,7 @@ class MudSession {
           return
         }
         const partial = mapMsdpUpdate(variable, value, this.msdpVariables)
+        if (!this.creationEnabled) delete partial.characterCreation
         const stateUpdate = this.withLocalGraphicMapUpdate(partial)
         if (Object.keys(stateUpdate).length === 0) {
           return
@@ -381,6 +385,7 @@ class MudSession {
 
   updateMsdpVariables(msdpVariables: MsdpVariableMap, starWarsMode: boolean) {
     this.msdpVariables = normalizeMsdpVariableMap(msdpVariables)
+    if (this.creationEnabled) this.msdpVariables.characterCreation = 'CHARACTER_CREATION'
     this.starWarsMode = starWarsMode
 
     if (!this.msdpInitialized) {
@@ -508,7 +513,10 @@ class MudSession {
     }
     this.msdpVariables = { ...this.msdpVariables, characterCreation: 'CHARACTER_CREATION' }
     this.startAutoLogin(accountName, accountPassword, 'NewCharacter')
-    if (this.autoLogin) this.autoLogin.createCharacter = true
+    if (this.autoLogin) {
+      this.creationEnabled = true
+      this.autoLogin.createCharacter = true
+    }
   }
 
   sendStatus(status: ConnectionStatus, detail: string) {
@@ -550,7 +558,7 @@ class MudSession {
       return
     }
 
-    for (const variable of getConfiguredMsdpVariables(this.msdpVariables, this.starWarsMode, this.helpModalsEnabled, this.isKrynnConnection)) {
+    for (const variable of getConfiguredMsdpVariables(this.msdpVariables, this.starWarsMode, this.helpModalsEnabled, this.isKrynnConnection, this.creationEnabled)) {
       this.sendMsdpPair('SEND', variable)
     }
   }
@@ -591,7 +599,7 @@ class MudSession {
   }
 
   private applyMsdpConfiguration() {
-    const variables = getConfiguredMsdpVariables(this.msdpVariables, this.starWarsMode, this.helpModalsEnabled, this.isKrynnConnection)
+    const variables = getConfiguredMsdpVariables(this.msdpVariables, this.starWarsMode, this.helpModalsEnabled, this.isKrynnConnection, this.creationEnabled)
 
     if (!this.starWarsMode) {
       for (const variable of variables) {
@@ -682,6 +690,7 @@ class MudSession {
     this.parser = null
     this.mudSocket = null
     this.msdpInitialized = false
+    this.creationEnabled = false
     this.isChatDestinationActive = false
     this.chatDestinationRemainder = ''
     this.autoLogin = null
@@ -1392,13 +1401,15 @@ function normalizeScalar(value: string): MudValue {
   return value
 }
 
-function getConfiguredMsdpVariables(msdpVariables: MsdpVariableMap, starWarsMode: boolean, helpModalsEnabled = false, clanEnabled = false) {
+function getConfiguredMsdpVariables(msdpVariables: MsdpVariableMap, starWarsMode: boolean, helpModalsEnabled = false, clanEnabled = false, creationEnabled = false) {
   const variables = new Set(
     Object.entries(msdpVariables)
       .filter(([key]) => key !== 'clanProgress' || (clanEnabled && !starWarsMode))
-      .filter(([key]) => !['helpInfo', 'lootInfo', 'loreInfo', 'scoreInfo', 'whoInfo', 'questComplete', 'questHistory', 'questAccepted', 'roomQuests', 'roomContents', 'characterCreation', 'ammoStatus'].includes(key) || helpModalsEnabled)
+      .filter(([key]) => key !== 'characterCreation' || (creationEnabled && clanEnabled && !starWarsMode))
+      .filter(([key]) => !['helpInfo', 'lootInfo', 'loreInfo', 'scoreInfo', 'whoInfo', 'questComplete', 'questHistory', 'questAccepted', 'roomQuests', 'roomContents', 'ammoStatus'].includes(key) || helpModalsEnabled)
       .filter(([key]) => starWarsMode || !starWarsMsdpVariableKeys.includes(key as (typeof starWarsMsdpVariableKeys)[number]))
       .map(([, value]) => value.trim())
+      .filter((value) => creationEnabled || value.toUpperCase() !== 'CHARACTER_CREATION')
       .filter(Boolean),
   )
   const graphicMapVariables = [msdpVariables.graphicMap.trim(), msdpVariables.wildernessGraphicMap.trim()]
