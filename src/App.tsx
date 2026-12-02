@@ -5692,6 +5692,7 @@ type GroupMember = {
   isLeader: boolean
   leaderText?: string
   statusText?: string
+  combatStatsText?: string
   resources: GroupResource[]
   rawText?: string
   unknownFieldsText?: string
@@ -5748,6 +5749,8 @@ function GroupMemberRow({ member }: { member: GroupMember }) {
 
       {member.rawText ? <p className="group-raw-text">{member.rawText}</p> : null}
 
+      {member.combatStatsText ? <p className="group-combat-stats">{member.combatStatsText}</p> : null}
+
       {member.resources.length > 0 ? (
         <div className="group-resources">
           {member.resources.map((resource) => (
@@ -5756,7 +5759,6 @@ function GroupMemberRow({ member }: { member: GroupMember }) {
         </div>
       ) : null}
 
-      {member.unknownFieldsText ? <p className="group-unknown-fields">Other: {member.unknownFieldsText}</p> : null}
     </article>
   )
 }
@@ -6449,6 +6451,16 @@ function parseGroupMembers(value: MudValue): GroupMember[] {
       const isLeader = asOptionalBoolean(readAnyKey(entry, ['is_leader', 'IS_LEADER', 'leader', 'LEADER'])) ?? false
       const statusText = asOptionalText(readAnyKey(entry, ['status', 'STATUS', 'position', 'POSITION', 'state', 'STATE']))
       const rawText = asOptionalText(readAnyKey(entry, ['raw', 'RAW', 'raw_text', 'RAW_TEXT']))
+      const armorClass = asOptionalText(readAnyKey(entry, ['armor_class', 'ARMOR_CLASS', 'ac', 'AC']))
+      const attacks = asOptionalText(readAnyKey(entry, ['number_of_attacks', 'NUMBER_OF_ATTACKS', 'attacks', 'ATTACKS']))
+      const attackBonus = asOptionalText(readAnyKey(entry, ['attack_bonus', 'ATTACK_BONUS', 'hitroll', 'HITROLL']))
+      const damageBonus = asOptionalText(readAnyKey(entry, ['damage_bonus', 'DAMAGE_BONUS', 'damroll', 'DAMROLL']))
+      const combatStatsText = [
+        armorClass ? `AC ${armorClass}` : undefined,
+        attacks ? `${attacks} attacks` : undefined,
+        attackBonus ? `Attack bonus ${attackBonus}` : undefined,
+        damageBonus ? `Damage bonus ${damageBonus}` : undefined,
+      ].filter((part): part is string => Boolean(part)).join(' | ') || undefined
       const unknownFieldsText = formatUnknownGroupFields(entry)
       const resources = [
         buildGroupResource('health', 'Health', health, healthMax),
@@ -6470,6 +6482,7 @@ function parseGroupMembers(value: MudValue): GroupMember[] {
           isLeader,
           leaderText: isLeader ? 'Leader' : undefined,
           statusText,
+          combatStatsText,
           resources,
           rawText,
           unknownFieldsText,
@@ -6971,6 +6984,22 @@ function formatUnknownGroupFields(record: Record<string, MudValue>) {
     'POSITION',
     'state',
     'STATE',
+    'armor_class',
+    'ARMOR_CLASS',
+    'ac',
+    'AC',
+    'number_of_attacks',
+    'NUMBER_OF_ATTACKS',
+    'attacks',
+    'ATTACKS',
+    'attack_bonus',
+    'ATTACK_BONUS',
+    'hitroll',
+    'HITROLL',
+    'damage_bonus',
+    'DAMAGE_BONUS',
+    'damroll',
+    'DAMROLL',
     'raw',
     'RAW',
     'raw_text',
