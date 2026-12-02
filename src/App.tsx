@@ -6440,6 +6440,8 @@ function parseGroupMembers(value: MudValue): GroupMember[] {
       const experienceMax = asOptionalText(readAnyKey(entry, ['experience_max', 'EXPERIENCE_MAX']))
       const petXpTnl = asOptionalText(readAnyKey(entry, ['pet_xp_tnl', 'PET_XP_TNL']))
       const petXpMax = asOptionalText(readAnyKey(entry, ['pet_xp_max', 'PET_XP_MAX']))
+      const petXp = asOptionalText(readAnyKey(entry, ['pet_xp', 'PET_XP']))
+      const petXpBanking = asOptionalBoolean(readAnyKey(entry, ['pet_xp_banking', 'PET_XP_BANKING'])) ?? false
       const trainingXpTnl = asOptionalText(readAnyKey(entry, ['training_xp_tnl', 'TRAINING_XP_TNL']))
       const trainingXpMax = asOptionalText(readAnyKey(entry, ['training_xp_max', 'TRAINING_XP_MAX']))
       const trainingRank = asOptionalText(readAnyKey(entry, ['training_rank', 'TRAINING_RANK']))
@@ -6452,7 +6454,7 @@ function parseGroupMembers(value: MudValue): GroupMember[] {
         buildGroupResource('health', 'Health', health, healthMax),
         buildGroupResource('movement', 'Move', move, moveMax),
         buildGroupExperienceResource(experienceTnl, experienceMax),
-        buildGroupPetExperienceResource(petXpTnl, petXpMax),
+        buildGroupPetExperienceResource(petXpTnl, petXpMax, petXp, petXpBanking),
         buildGroupTrainingResource(trainingXpTnl, trainingXpMax, trainingRank, trainingRankMax),
       ].filter((resource): resource is GroupResource => resource !== null)
 
@@ -6864,7 +6866,18 @@ function buildGroupExperienceResource(tnl?: string, max?: string): GroupResource
   }
 }
 
-function buildGroupPetExperienceResource(tnl?: string, max?: string): GroupResource | null {
+function buildGroupPetExperienceResource(tnl?: string, max?: string, xp?: string, banking = false): GroupResource | null {
+  const banked = parseNumericMudText(xp)
+  const total = parseNumericMudText(max)
+  if (banking && banked !== undefined && total !== undefined && total > 0) {
+    return {
+      id: 'pet-xp',
+      label: 'Pet XP',
+      valueText: `${banked.toLocaleString()} banked / ${total.toLocaleString()} next level`,
+      percentage: Math.min(Math.max((banked / total) * 100, 0), 100),
+      availabilityKind: 'present',
+    }
+  }
   const progress = buildGroupTnlProgress(tnl, max)
   if (!progress) {
     return null
@@ -6936,6 +6949,10 @@ function formatUnknownGroupFields(record: Record<string, MudValue>) {
     'PET_XP_TNL',
     'pet_xp_max',
     'PET_XP_MAX',
+    'pet_xp',
+    'PET_XP',
+    'pet_xp_banking',
+    'PET_XP_BANKING',
     'training_xp_tnl',
     'TRAINING_XP_TNL',
     'training_xp_max',
