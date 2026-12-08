@@ -41,6 +41,19 @@ test('portrait choices submit exact server tokens and Previous sends the back ac
   assert.deepEqual(commands, ['human', '@creation-back'])
 })
 
+test('server-provided Oracle displays its portrait and submits the class token', () => {
+  submitted = false
+  const commands = []
+  const creation = step({ step: 'class', choices: [{ value: 'oracle', label: 'Oracle', description: 'Divine mystery' }] })
+  const panel = context.CharacterCreationPanel({ creation, onRespond: (value) => commands.push(value), renderText: (text) => text })
+  const html = renderToStaticMarkup(panel)
+  assert.match(html, /\/creation\/classes\/oracle\.webp/)
+  assert.match(html, /Divine mystery/)
+  const card = panel.props.children.find((child) => child?.props?.className === 'creation-choice-grid').props.children.flat().filter(Boolean)[0]
+  card.props.onClick()
+  assert.deepEqual(commands, ['oracle'])
+})
+
 test('later setup steps and editors remain usable through the UI', () => {
   const choices = context.creationPromptChoices('\tC1) Hair style\tn\n(A) Return to menu\n[2] Eye color')
   assert.deepEqual([...choices].map((choice) => choice.value), ['1', 'A', '2'])
@@ -52,7 +65,7 @@ test('later setup steps and editors remain usable through the UI', () => {
 })
 
 test('reference portrait aliases resolve to downloaded assets', () => {
-  for (const [kind, name] of [['race', 'Human'], ['race', 'Gnome'], ['race', 'Kender'], ['class', 'Warrior'], ['class', 'Wizard']]) {
+  for (const [kind, name] of [['race', 'Human'], ['race', 'Gnome'], ['race', 'Kender'], ['class', 'Warrior'], ['class', 'Wizard'], ['class', 'Oracle']]) {
     const path = context.creationPortrait(kind, name)
     assert.ok(existsSync(new URL(`../public${path}`, import.meta.url)), path)
   }
